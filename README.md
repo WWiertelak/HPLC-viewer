@@ -1,60 +1,126 @@
 # HPLC Glyco-Sep Viewer
-This program allows you to load and visualize data from High Performance Liquid Chromatography (HPLC) experiments with Glyco-Sep column. Example experiment was described by [Wiertelak et. al(2022)]( https://doi.org/10.1016/j.bbrc.2022.10.019)
 
-## Requirements
-This program requires the following libraries:
+Program do ładowania i wizualizacji danych z eksperymentów HPLC (High Performance Liquid Chromatography) z kolumną Glyco-Sep. Przykładowy eksperyment opisano w [Wiertelak et al. (2022)](https://doi.org/10.1016/j.bbrc.2022.10.019).
 
-- pandas
-- numpy
-- matplotlib
+## Aplikacja webowa (Streamlit) w Dockerze
 
-## Installation
-To use this program, clone the repository and import the HPLC_Viewer class from the hplc_viewer.py file.
+Aplikacja umożliwia wgrywanie standardu dextranu oraz wielu plików próbek w formatach **.RAX** i **.xlsx**, nakładanie wykresów, zmianę nazw próbek oraz eksport wykresów (PNG) i danych (CSV).
 
-## Initialization
-To create an instance of the HPLC_Viewer class, you need to pass a name for your model:
+### Uruchomienie w Dockerze
 
+**Wymagania:** [Docker](https://docs.docker.com/get-docker/) i [Docker Compose](https://docs.docker.com/compose/install/).
+
+Opcjonalnie (funkcje AI): skopiuj `.env.example` do `.env` i ustaw klucz:
+
+```bash
+cp .env.example .env
+# edytuj .env i ustaw OPENAI_API_KEY=...
 ```
+
+W katalogu repozytorium:
+
+```bash
+docker compose up --build
+```
+
+Aplikacja będzie dostępna pod adresem: **http://localhost:8501**
+
+Aby zatrzymać: `Ctrl+C`, a następnie `docker compose down`.
+
+### Uruchomienie lokalne (bez Dockera)
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env  # opcjonalnie: dla funkcji AI
+cd app && streamlit run main.py
+```
+
+Otwórz w przeglądarce: **http://localhost:8501**
+
+### Obsługiwane formaty
+
+- **.RAX** — sekcja `[Raw Data Points]` z wartościami liczbowymi (jedna liczba na linię).
+- **.xlsx** — pliki Excel: dla próbek używane są wiersze z surowymi danymi fluorescencji (zgodnie z oryginalnym widokiem); dla standardu dextranu oczekiwane kolumny z czasem retencji i wartościami GU.
+
+### Funkcje aplikacji
+
+- **Panel boczny:** wgranie standardu dextranu, czas analizy [min], zakres czasu (Start/Stop), przełącznik „Nakładaj wykresy”.
+- **Główny obszar:** wielokrotne wgrywanie plików próbek, pola do zmiany nazw próbek, inteligentne grupowanie/sortowanie nazw (AI), interaktywny wykres (Plotly), eksport PNG i CSV.
+
+### Inteligentne sortowanie nazw próbek (AI)
+
+- Funkcja jest aktywna tylko, gdy ustawisz `OPENAI_API_KEY` w `.env`.
+- W sekcji **Próbki** kliknij przycisk **AI: pogrupuj i posortuj nazwy**.
+- Aplikacja:
+  - wysyła aktualne nazwy próbek do modelu OpenAI,
+  - grupuje podobne próbki (np. genotyp/warunek/powtórzenie),
+  - ustawia kolejność listy próbek pod wygodniejsze zaznaczanie.
+- Jeśli klucz API nie jest ustawiony, pojawia się informacja, a aplikacja działa w pełni w trybie manualnym.
+- Jeśli API zwróci błąd (np. timeout/limit), aplikacja automatycznie przechodzi na bezpieczny fallback (oryginalna kolejność nazw).
+
+### Szybki test ręczny AI sortowania
+
+1. **Bez klucza API:** usuń/zakomentuj `OPENAI_API_KEY` w `.env` i uruchom aplikację — przycisk AI nie powinien działać, aplikacja ma działać normalnie.
+2. **Z kluczem API:** ustaw `OPENAI_API_KEY`, wgraj pliki o „brudnych” nazwach (np. różne separatory, `powt 1/2/3`, `WT`, `A2KO`) i kliknij przycisk AI — kolejność i grupy powinny zostać uporządkowane.
+3. **Fallback błędu API:** zasymuluj błąd (np. błędny klucz) — aplikacja nie powinna się wywrócić; ma pozostać oryginalna kolejność próbek.
+
+---
+
+## Użycie biblioteki (HPLC_Viewer)
+
+Do skryptów można nadal importować klasę `HPLC_Viewer` z pliku `HPLC_Viewer.py`.
+
+### Wymagania
+
+- pandas  
+- numpy  
+- matplotlib  
+
+### Instalacja
+
+Sklonuj repozytorium i zaimportuj klasę:
+
+```python
+from HPLC_Viewer import HPLC_Viewer
+```
+
+### Inicjalizacja
+
+```python
 my_hplc_viewer = HPLC_Viewer("My HPLC Model")
 ```
 
-To load data into the HPLC_Viewer instance, you can use the load_data method. The method takes two parameters:
+### Ładowanie danych
 
-- raw_data: a pandas DataFrame containing raw data from HPLC
-- run_time_minutes: the total run time of the HPLC separation in minutes
-```
+- **raw_data:** DataFrame z surowymi danymi HPLC  
+- **run_time_minutes:** całkowity czas separacji [min]
+
+```python
 my_hplc_viewer.load_data(raw_data, run_time_minutes)
 ```
-### Cleaning Data
-To clean the data, use the clean_data method. The method takes two parameters:
 
-- start: the start time for the separation range of interest
-- stop: the stop time for the separation range of interest
-```
+### Czyszczenie danych (zakres czasu)
+
+```python
 my_hplc_viewer.clean_data(start, stop)
 ```
-### Scaling Data
-To scale the data, use the scale method. This method performs a min-max scaling of the fluorescence values.
 
-```
+### Skalowanie (min-max fluorescencji)
+
+```python
 my_hplc_viewer.scale()
 ```
-### Loading GU Values
-To load the retention time of dextran standard with Glucose Unit (GU) values, use the load_GU method. The method takes a pandas DataFrame containing the GU values.
 
-```
-my_hplc_viewer.load_GU(GU)
-```
-### Printing Data
-To print the data, use the print_data method.
+### Standard dextranu (GU)
 
+```python
+my_hplc_viewer.load_GU(GU)  # DataFrame z kolumnami Time [min] i GU
 ```
-my_hplc_viewer.print_data()
-```
-### Plotting Data
-To plot the data, use the plot method. The method generates a plot of fluorescence vs. time, with GU values shown on the top axis.
 
-```
+### Wykres
+
+```python
 my_hplc_viewer.plot()
 ```
+
 ![Test Plot](https://github.com/WWiertelak/HPLC-viewer/blob/main/Result_plot.png)

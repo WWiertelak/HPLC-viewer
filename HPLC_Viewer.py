@@ -71,17 +71,3 @@ class HPLC_Viewer:
         ax2.set_xticks(self.GU['Time [min]'])
         ax2.set_xticklabels(self.GU['GU'])
         plt.show()
-        
-
-        
-        
-        
-        
-
-        
-
-    
-
-
-
-
